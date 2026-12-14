@@ -2,15 +2,15 @@
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_cell"]
 bg_color = Color(1, 1, 1, 1)
-corner_radius_top_left = 40
-corner_radius_top_right = 40
-corner_radius_bottom_right = 40
-corner_radius_bottom_left = 40
+corner_radius_top_left = 32
+corner_radius_top_right = 32
+corner_radius_bottom_right = 32
+corner_radius_bottom_left = 32
 
 [node name="Cell" type="Button" unique_id=1932886095]
-custom_minimum_size = Vector2(80, 80)
-offset_right = 80.0
-offset_bottom = 80.0
+custom_minimum_size = Vector2(64, 64)
+offset_right = 64.0
+offset_bottom = 64.0
 focus_mode = 0
 theme_override_styles/normal = SubResource("StyleBoxFlat_cell")
 theme_override_styles/hover = SubResource("StyleBoxFlat_cell")
