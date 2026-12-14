@@ -1,10 +1,246 @@
 [gd_scene format=3 uid="uid://b8s0o087suau5"]
 
 [ext_resource type="Script" uid="uid://bahalgdc5ud75" path="res://Main.cs" id="1_ig7tw"]
+[ext_resource type="PackedScene" uid="uid://1wt7rdsonrbp" path="res://cell.tscn" id="2_cell"]
 
-[node name="Main" type="Node2D" unique_id=1600113175]
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_board"]
+content_margin_left = 16.0
+content_margin_top = 16.0
+content_margin_right = 16.0
+content_margin_bottom = 16.0
+bg_color = Color(0.278431, 0.54902, 0.74902, 1)
+corner_radius_top_left = 16
+corner_radius_top_right = 16
+corner_radius_bottom_right = 16
+corner_radius_bottom_left = 16
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_menu"]
+content_margin_left = 48.0
+content_margin_top = 40.0
+content_margin_right = 48.0
+content_margin_bottom = 40.0
+bg_color = Color(0.14902, 0.172549, 0.211765, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.227451, 0.258824, 0.313726, 1)
+corner_radius_top_left = 12
+corner_radius_top_right = 12
+corner_radius_bottom_right = 12
+corner_radius_bottom_left = 12
+
+[node name="Main" type="Control" node_paths=PackedStringArray("Grid", "Status", "Replay", "BackToMenu", "StartMenu", "PlayAiButton", "PlayTwoButton", "QuitButton", "MenuInfo", "EndMenu", "EndText", "EndReplay", "EndMenuButton", "EndQuit", "StarterOption")]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
 script = ExtResource("1_ig7tw")
+CellScene = ExtResource("2_cell")
+Grid = NodePath("Center/VBox/BoardFrame/Grid")
+Status = NodePath("Center/VBox/Status")
+Replay = NodePath("Center/VBox/Buttons/Replay")
+BackToMenu = NodePath("Center/VBox/Buttons/BackToMenu")
+StartMenu = NodePath("StartMenu")
+PlayAiButton = NodePath("StartMenu/Center/Panel/VBox/PlayAi")
+PlayTwoButton = NodePath("StartMenu/Center/Panel/VBox/PlayTwo")
+QuitButton = NodePath("StartMenu/Center/Panel/VBox/Quit")
+MenuInfo = NodePath("StartMenu/Center/Panel/VBox/Info")
+EndMenu = NodePath("EndMenu")
+EndText = NodePath("EndMenu/Center/Panel/VBox/Result")
+EndReplay = NodePath("EndMenu/Center/Panel/VBox/Replay")
+EndMenuButton = NodePath("EndMenu/Center/Panel/VBox/Menu")
+EndQuit = NodePath("EndMenu/Center/Panel/VBox/Quit")
+StarterOption = NodePath("StartMenu/Center/Panel/VBox/Starter/StarterOption")
 
-[node name="Status" type="Label" parent="." unique_id=1838898762]
-offset_right = 40.0
-offset_bottom = 23.0
+[node name="Center" type="CenterContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="VBox" type="VBoxContainer" parent="Center"]
+layout_mode = 2
+theme_override_constants/separation = 20
+
+[node name="Title" type="Label" parent="Center/VBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 48
+text = "Puissance 4"
+horizontal_alignment = 1
+
+[node name="Status" type="Label" parent="Center/VBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 28
+text = "Tour de Rouge"
+horizontal_alignment = 1
+
+[node name="BoardFrame" type="PanelContainer" parent="Center/VBox"]
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_board")
+
+[node name="Grid" type="GridContainer" parent="Center/VBox/BoardFrame"]
+layout_mode = 2
+theme_override_constants/h_separation = 10
+theme_override_constants/v_separation = 10
+columns = 7
+
+[node name="Buttons" type="HBoxContainer" parent="Center/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 40
+alignment = 1
+
+[node name="Replay" type="Button" parent="Center/VBox/Buttons"]
+layout_mode = 2
+text = "Rejouer"
+
+[node name="BackToMenu" type="Button" parent="Center/VBox/Buttons"]
+layout_mode = 2
+text = "Menu"
+
+[node name="StartMenu" type="Control" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Background" type="ColorRect" parent="StartMenu"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.113725, 0.133333, 0.160784, 1)
+
+[node name="Center" type="CenterContainer" parent="StartMenu"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Panel" type="PanelContainer" parent="StartMenu/Center"]
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_menu")
+
+[node name="VBox" type="VBoxContainer" parent="StartMenu/Center/Panel"]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="Title" type="Label" parent="StartMenu/Center/Panel/VBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 64
+text = "Puissance 4"
+horizontal_alignment = 1
+
+[node name="Subtitle" type="Label" parent="StartMenu/Center/Panel/VBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 24
+text = "avec une IA qui apprend"
+horizontal_alignment = 1
+
+[node name="Starter" type="HBoxContainer" parent="StartMenu/Center/Panel/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 16
+alignment = 1
+
+[node name="StarterLabel" type="Label" parent="StartMenu/Center/Panel/VBox/Starter"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 24
+text = "Qui commence ?"
+
+[node name="StarterOption" type="OptionButton" parent="StartMenu/Center/Panel/VBox/Starter"]
+layout_mode = 2
+custom_minimum_size = Vector2(160, 0)
+theme_override_font_sizes/font_size = 24
+
+[node name="PlayAi" type="Button" parent="StartMenu/Center/Panel/VBox"]
+layout_mode = 2
+custom_minimum_size = Vector2(360, 64)
+theme_override_font_sizes/font_size = 28
+text = "Jouer contre l'IA"
+
+[node name="PlayTwo" type="Button" parent="StartMenu/Center/Panel/VBox"]
+layout_mode = 2
+custom_minimum_size = Vector2(360, 64)
+theme_override_font_sizes/font_size = 28
+text = "Jouer à deux"
+
+[node name="Quit" type="Button" parent="StartMenu/Center/Panel/VBox"]
+layout_mode = 2
+custom_minimum_size = Vector2(360, 64)
+theme_override_font_sizes/font_size = 28
+text = "Quitter"
+
+[node name="Info" type="Label" parent="StartMenu/Center/Panel/VBox"]
+layout_mode = 2
+custom_minimum_size = Vector2(360, 0)
+theme_override_colors/font_color = Color(0.890196, 0.364706, 0.415686, 1)
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="EndMenu" type="Control" parent="."]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Dim" type="ColorRect" parent="EndMenu"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0, 0, 0, 0.55)
+
+[node name="Center" type="CenterContainer" parent="EndMenu"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Panel" type="PanelContainer" parent="EndMenu/Center"]
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_menu")
+
+[node name="VBox" type="VBoxContainer" parent="EndMenu/Center/Panel"]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="Result" type="Label" parent="EndMenu/Center/Panel/VBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 48
+text = "Rouge gagne !"
+horizontal_alignment = 1
+
+[node name="Replay" type="Button" parent="EndMenu/Center/Panel/VBox"]
+layout_mode = 2
+custom_minimum_size = Vector2(360, 64)
+theme_override_font_sizes/font_size = 28
+text = "Rejouer"
+
+[node name="Menu" type="Button" parent="EndMenu/Center/Panel/VBox"]
+layout_mode = 2
+custom_minimum_size = Vector2(360, 64)
+theme_override_font_sizes/font_size = 28
+text = "Menu principal"
+
+[node name="Quit" type="Button" parent="EndMenu/Center/Panel/VBox"]
+layout_mode = 2
+custom_minimum_size = Vector2(360, 64)
+theme_override_font_sizes/font_size = 28
+text = "Quitter"

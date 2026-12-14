@@ -2,38 +2,106 @@ using Godot;
 using Connect4.Core;
 
 /// <summary>
-/// Affiche le Puissance 4 et transmet les clics à Game.
-/// Toute la logique (règles, IA) est dans Connect4.Core : ici on ne fait que dessiner.
+/// Relie le Game (Core) aux nœuds de la scène.
+/// Trois écrans dans la même scène : le menu de départ, la partie, et l'écran de fin (par-dessus la partie).
+/// Les nœuds affichent ; ce script crée les cases, écoute les signaux et met à jour l'affichage.
 /// </summary>
-public partial class Main : Node2D
+public partial class Main : Control
 {
-	// ---- Réglages modifiables dans l'Inspecteur de Godot (panneau de droite) ----
-	[Export] public float CellSize = 80f;          // taille d'une case, en pixels
-	[Export] public bool PlayAgainstAi = true;     // false = deux humains
+	// ---- La partie (assignées dans l'Inspecteur) ----
+	[Export] public PackedScene CellScene;
+	[Export] public GridContainer Grid;
+	[Export] public Label Status;
+	[Export] public Button Replay;
+	[Export] public Button BackToMenu;
+
+	// ---- Menu de départ ----
+	[Export] public Control StartMenu;
+	[Export] public Button PlayAiButton;
+	[Export] public Button PlayTwoButton;
+	[Export] public Button QuitButton;
+	[Export] public Label MenuInfo;
+	[Export] public OptionButton StarterOption;
+
+	// ---- Écran de fin ----
+	[Export] public Control EndMenu;
+	[Export] public Label EndText;
+	[Export] public Button EndReplay;
+	[Export] public Button EndMenuButton;
+	[Export] public Button EndQuit;
+
+	// ---- Réglages ----
 	[Export] public string ModelPath = "res://models/connect4_7x6.txt";
-	[Export] public float AiDelay = 0.5f;          // pause avant le coup de l'IA, en secondes
+	[Export] public float AiDelay = 0.5f;
+	[Export] public float EndScreenDelay = 0.8f;
+	[Export] public Color EmptyColor = new Color("1d2229");
+	[Export] public Color RedColor = new Color("e35d6a");
+	[Export] public Color YellowColor = new Color("f5c84c");
 
 	private const int Columns = 7;
 	private const int Rows = 6;
 
 	private Game _game;
-	private Label _status;
+	private bool _againstAi;
+	private readonly Button[,] _cells = new Button[Columns, Rows];
 	private bool _aiIsThinking;
+	private int _generation;    // change à chaque nouvelle partie : une attente d'une ancienne partie est ignorée
 
-	// Appelé une fois, au lancement de la scène
 	public override void _Ready()
 	{
-		Position = new Vector2(40, 40);                     // marge autour du plateau
-		_status = GetNode<Label>("Status");                 // le Label enfant nommé "Status"
-		_status.Position = new Vector2(0, Rows * CellSize + 15);
+		Grid.Columns = Columns;
+		CreateCells();
 
+		// Les choix de la liste « Qui commence ? » (contre l'IA)
+		StarterOption.Clear();
+		StarterOption.AddItem("Moi", 0);
+		StarterOption.AddItem("L'IA", 1);
+		StarterOption.Select(0);
+
+		// Signaux : chaque bouton appelle une méthode
+		PlayAiButton.Pressed += () => StartGame(true);
+		PlayTwoButton.Pressed += () => StartGame(false);
+		QuitButton.Pressed += Quit;
+
+		Replay.Pressed += RestartGame;
+		BackToMenu.Pressed += ShowStartMenu;
+
+		EndReplay.Pressed += RestartGame;
+		EndMenuButton.Pressed += ShowStartMenu;
+		EndQuit.Pressed += Quit;
+
+		ShowStartMenu();
+	}
+
+	// ================= Les écrans =================
+
+	private void ShowStartMenu()
+	{
+		_generation++;          // annule un coup d'IA ou un écran de fin en attente
+		_aiIsThinking = false;
+		EndMenu.Visible = false;
+		StartMenu.Visible = true;
+	}
+
+	private void StartGame(bool againstAi)
+	{
 		try
 		{
-			if (PlayAgainstAi)
+			if (againstAi)
 			{
-				// res://... est un chemin Godot : on le convertit en vrai chemin pour .NET
+				// Celui qui commence joue Rouge (Player1)
+				CellPlayer aiPlayer;
+				if (StarterOption.Selected == 1)
+				{
+					aiPlayer = CellPlayer.Player1;      // l'IA commence
+				}
+				else
+				{
+					aiPlayer = CellPlayer.Player2;      // le joueur commence
+				}
+
 				string path = ProjectSettings.GlobalizePath(ModelPath);
-				_game = new Game(Columns, Rows, aiPlayer: CellPlayer.Player2, trainAi: false, modelPath: path);
+				_game = new Game(Columns, Rows, aiPlayer: aiPlayer, trainAi: false, modelPath: path);
 			}
 			else
 			{
@@ -42,143 +110,221 @@ public partial class Main : Node2D
 		}
 		catch (System.Exception e)
 		{
-			// Modèle absent ou incompatible : on l'affiche à l'écran au lieu de planter au premier clic
-			_status.Text = "Impossible de démarrer : " + e.Message;
+			// Modèle absent ou incompatible : on reste sur le menu et on l'explique
+			MenuInfo.Text = "Impossible de lancer la partie : " + e.Message;
 			GD.PrintErr(e.Message);
 			return;
 		}
 
-		Refresh();
+		_againstAi = againstAi;
+		MenuInfo.Text = "";
+		StartMenu.Visible = false;
+		EndMenu.Visible = false;
+		_generation++;
+		_aiIsThinking = false;
+		StartRound();
 	}
 
-	// Appelé à chaque clic / touche que rien d'autre n'a utilisé
-	public override void _UnhandledInput(InputEvent @event)
+	// Rejouer : même mode, plateau vidé (le modèle de l'IA n'est pas rechargé)
+	private void RestartGame()
 	{
-		if (@event is not InputEventMouseButton mouse || !mouse.Pressed || mouse.ButtonIndex != MouseButton.Left)
-		{
-			return;     // on ne s'intéresse qu'au clic gauche
-		}
-
 		if (_game == null)
 		{
-			return;     // la partie n'a pas pu démarrer (voir le message affiché)
-		}
-		
-		// Partie finie : un clic relance une partie
-		if (_game.State != GameState.InProgress)
-		{
-			_game.Reset();
-			Refresh();
 			return;
 		}
 
-		if (_aiIsThinking)
-		{
-			return;     // on attend que l'IA ait joué
-		}
+		_generation++;
+		_aiIsThinking = false;
+		_game.Reset();
+		EndMenu.Visible = false;
+		StartRound();
+	}
 
-		// Position de la souris → numéro de colonne (0 à 6)
-		int column = (int)(GetLocalMousePosition().X / CellSize);
-		MoveResult result = _game.Play(column);
+	// Début d'une manche : on affiche le plateau vide, et l'IA joue tout de suite si c'est elle qui commence
+	private void StartRound()
+	{
 		Refresh();
-
-		if (result == MoveResult.Ok && _game.IsAiTurn)
+		if (_game.IsAiTurn)
 		{
 			PlayAiAfterDelay();
 		}
 	}
 
-	// Attend un peu (pour qu'on voie notre coup), puis fait jouer l'IA
-	private async void PlayAiAfterDelay()
+	private void Quit()
 	{
-		_aiIsThinking = true;
-		await ToSignal(GetTree().CreateTimer(AiDelay), SceneTreeTimer.SignalName.Timeout);
-		_game.PlayAiTurn();
-		_aiIsThinking = false;
-		Refresh();
+		GetTree().Quit();
 	}
 
-	// Met à jour le texte et demande à Godot de redessiner (il rappellera _Draw)
-	private void Refresh()
+	// Laisse voir le dernier coup, puis affiche l'écran de fin
+	private async void ShowEndMenuAfterDelay()
 	{
-		if (_game.State == GameState.Won)
-		{
-			_status.Text = PlayerName(_game.Winner) + " gagne !   (clic pour rejouer)";
-		}
-		else if (_game.State == GameState.Draw)
-		{
-			_status.Text = "Match nul !   (clic pour rejouer)";
-		}
-		else
-		{
-			_status.Text = "Tour de " + PlayerName(_game.CurrentPlayer);
-		}
-
-		QueueRedraw();
-	}
-
-	// Dessine le plateau. Godot l'appelle après chaque QueueRedraw().
-	public override void _Draw()
-	{
-		if (_game == null)
+		int generation = _generation;
+		await ToSignal(GetTree().CreateTimer(EndScreenDelay), SceneTreeTimer.SignalName.Timeout);
+		if (generation != _generation)
 		{
 			return;
 		}
 
-		IReadOnlyBoard board = _game.Board;
+		EndText.Text = ResultText();
+		EndMenu.Visible = true;
+	}
 
-		// Le fond bleu du plateau
-		DrawRect(new Rect2(0, 0, board.Columns * CellSize, board.Rows * CellSize), new Color(0.12f, 0.31f, 0.85f));
+	// ================= Le plateau =================
 
-		// Un rond par case
-		for (int column = 0; column < board.Columns; column++)
+	// Instancie 42 fois la scène cell.tscn dans la grille
+	private void CreateCells()
+	{
+		// Le GridContainer se remplit ligne par ligne, de HAUT en BAS.
+		// Dans le Core, la ligne 0 est EN BAS : on commence donc par la ligne du haut.
+		for (int row = Rows - 1; row >= 0; row--)
 		{
-			for (int row = 0; row < board.Rows; row++)
+			for (int column = 0; column < Columns; column++)
 			{
-				Vector2 center = CellCenter(column, row);
-				DrawCircle(center, CellSize * 0.4f, CellColor(board.GetCellContent(column, row)));
+				Button cell = CellScene.Instantiate<Button>();
+				int clickedColumn = column;                       // copie pour la fonction ci-dessous
+				cell.Pressed += () => OnColumnClicked(clickedColumn);
+				Grid.AddChild(cell);
+				_cells[column, row] = cell;
+			}
+		}
+	}
+
+	// Une case a été cliquée : on joue dans sa colonne
+	private void OnColumnClicked(int column)
+	{
+		if (_game == null || _aiIsThinking || _game.State != GameState.InProgress)
+		{
+			return;
+		}
+
+		if (_game.Play(column) != MoveResult.Ok)
+		{
+			return;     // colonne pleine : on ignore le clic
+		}
+
+		AfterMove();
+	}
+
+	// Attend un peu, puis fait jouer l'IA
+	private async void PlayAiAfterDelay()
+	{
+		int generation = _generation;
+		_aiIsThinking = true;
+		Refresh();
+
+		await ToSignal(GetTree().CreateTimer(AiDelay), SceneTreeTimer.SignalName.Timeout);
+		if (generation != _generation)
+		{
+			return;     // la partie a été relancée ou quittée entre-temps
+		}
+
+		_aiIsThinking = false;
+		_game.PlayAiTurn();
+		AfterMove();
+	}
+
+	// Après chaque coup (humain ou IA) : affichage, animation, puis la suite
+	private void AfterMove()
+	{
+		Refresh();
+		AnimateLastMove();
+
+		if (_game.State != GameState.InProgress)
+		{
+			ShowEndMenuAfterDelay();
+		}
+		else if (_game.IsAiTurn)
+		{
+			PlayAiAfterDelay();
+		}
+	}
+
+	// Met à jour la couleur de chaque case et le texte
+	private void Refresh()
+	{
+		IReadOnlyBoard board = _game.Board;
+		for (int column = 0; column < Columns; column++)
+		{
+			for (int row = 0; row < Rows; row++)
+			{
+				_cells[column, row].SelfModulate = CellColor(board.GetCellContent(column, row));
 			}
 		}
 
-		// Un contour blanc autour du dernier jeton joué
-		if (_game.LastMove.HasValue)
+		if (_game.State != GameState.InProgress)
 		{
-			Vector2 center = CellCenter(_game.LastMove.Value.Column, _game.LastMove.Value.Row);
-			DrawArc(center, CellSize * 0.42f, 0, Mathf.Tau, 32, Colors.White, 3);
+			Status.Text = ResultText();
+		}
+		else if (_aiIsThinking)
+		{
+			Status.Text = "L'IA réfléchit…";
+		}
+		else if (_againstAi)
+		{
+			Status.Text = "À toi de jouer";
+		}
+		else
+		{
+			Status.Text = "Tour de " + ColorName(_game.CurrentPlayer);
 		}
 	}
 
-	// ⚠️ Dans le Core, la ligne 0 est EN BAS. Dans Godot, l'axe Y descend.
-	// Il faut donc inverser : la ligne 0 est dessinée tout en bas de l'écran.
-	private Vector2 CellCenter(int column, int row)
+	// Petite animation : le dernier jeton « apparaît » en grossissant
+	private void AnimateLastMove()
 	{
-		float x = (column + 0.5f) * CellSize;
-		float y = (Rows - 1 - row + 0.5f) * CellSize;
-		return new Vector2(x, y);
+		if (!_game.LastMove.HasValue)
+		{
+			return;
+		}
+
+		Button cell = _cells[_game.LastMove.Value.Column, _game.LastMove.Value.Row];
+		cell.PivotOffset = cell.Size / 2;
+		cell.Scale = new Vector2(0.3f, 0.3f);
+
+		Tween tween = CreateTween();
+		tween.TweenProperty(cell, "scale", Vector2.One, 0.25)
+			 .SetTrans(Tween.TransitionType.Back)
+			 .SetEase(Tween.EaseType.Out);
 	}
 
-	private static Color CellColor(CellPlayer cell)
+	private Color CellColor(CellPlayer cell)
 	{
 		if (cell == CellPlayer.Player1)
 		{
-			return Colors.Red;
+			return RedColor;
 		}
 
 		if (cell == CellPlayer.Player2)
 		{
-			return Colors.Yellow;
+			return YellowColor;
 		}
 
-		return Colors.White;    // case vide
+		return EmptyColor;
 	}
 
-	private string PlayerName(CellPlayer player)
+	// Le texte de fin de partie
+	private string ResultText()
 	{
-		if (PlayAgainstAi && player == _game.AiPlayer)
+		if (_game.State == GameState.Draw)
 		{
-			return "L'IA (jaune)";
+			return "Match nul !";
 		}
 
+		if (_againstAi)
+		{
+			if (_game.Winner == _game.AiPlayer)
+			{
+				return "L'IA a gagné !";
+			}
+
+			return "Tu as gagné !";
+		}
+
+		return ColorName(_game.Winner) + " gagne !";
+	}
+
+	private static string ColorName(CellPlayer player)
+	{
 		if (player == CellPlayer.Player1)
 		{
 			return "Rouge";

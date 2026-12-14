@@ -31,3 +31,4 @@ project/assembly_name="Connect_4"
 [rendering]
 
 rendering_device/driver.windows="d3d12"
+environment/defaults/default_clear_color=Color(0.113725, 0.133333, 0.160784, 1)
